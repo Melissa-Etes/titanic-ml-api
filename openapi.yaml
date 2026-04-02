@@ -1,0 +1,94 @@
+openapi: 3.0.0
+info:
+  title: Titanic Survival API
+  description: API serverless para predição de sobrevivência do Titanic
+  version: 1.0.0
+
+servers:
+  - url: https://ii4u8ubno7.execute-api.us-east-1.amazonaws.com
+
+paths:
+  /predict:
+    post:
+      summary: Predição de sobrevivência (batch)
+      description: Recebe lista de passageiros e retorna probabilidade
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                passageiros:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      Pclass:
+                        type: integer
+                      Sex:
+                        type: string
+                      Age:
+                        type: number
+                      Fare:
+                        type: number
+                      Parch:
+                        type: integer
+                      SibSp:
+                        type: integer
+                      Embarked:
+                        type: string
+      responses:
+        '200':
+          description: Resultado da predição
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    probability:
+                      type: number
+
+  /sobreviventes:
+    get:
+      summary: Lista todos os passageiros avaliados
+      responses:
+        '200':
+          description: Lista de passageiros
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+
+  /sobreviventes/{id}:
+    get:
+      summary: Busca passageiro por ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Passageiro encontrado
+        '404':
+          description: Não encontrado
+
+    delete:
+      summary: Remove passageiro
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deletado com sucesso
