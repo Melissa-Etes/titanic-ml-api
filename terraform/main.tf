@@ -26,25 +26,25 @@ resource "aws_iam_role_policy_attachment" "lambda_basic" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
-resource "aws_iam_role_policy_attachment" "dynamo_access" {
-  role       = aws_iam_role.lambda_role.name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonDynamoDBFullAccess"
-}
+# resource "aws_iam_role_policy_attachment" "dynamo_access" {
+#   role       = aws_iam_role.lambda_role.name
+#   policy_arn = "arn:aws:iam::aws:policy/AmazonDynamoDBFullAccess"
+# }
 
 # =========================
 # DYNAMODB
 # =========================
 
-resource "aws_dynamodb_table" "titanic" {
-  name         = "titanic"
-  billing_mode = "PAY_PER_REQUEST"
-  hash_key     = "id"
-
-  attribute {
-    name = "id"
-    type = "S"
-  }
-}
+# resource "aws_dynamodb_table" "titanic" {
+#  name         = "titanic"
+#  billing_mode = "PAY_PER_REQUEST"
+#  hash_key     = "id"
+#
+#  attribute {
+#    name = "id"
+#    type = "S"
+#  }
+#}
 
 # =========================
 # LAMBDA (CONTAINER)
@@ -53,7 +53,7 @@ resource "aws_dynamodb_table" "titanic" {
 resource "aws_lambda_function" "titanic" {
   function_name = "titanic-api"
   package_type  = "Image"
-  image_uri     = var.image_uri
+  image_uri = "750907156049.dkr.ecr.us-east-1.amazonaws.com/titanic-api:${var.image_tag}"
 
   role = aws_iam_role.lambda_role.arn
 

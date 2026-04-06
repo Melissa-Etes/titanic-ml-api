@@ -1,18 +1,31 @@
 import json
 import uuid
 import logging
-import boto3
-from decimal import Decimal
+
+# import boto3  # 🔒 Comentado: DynamoDB não deve ser provisionado no case
+# from decimal import Decimal
+
 from inference import predict
 
-# Logger (CloudWatch)
+# =========================
+# Logger
+# =========================
+
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
-# DynamoDB
-dynamodb = boto3.resource("dynamodb")
-table = dynamodb.Table("titanic")
+# =========================
+# DynamoDB (DESABILITADO)
+# =========================
 
+# dynamodb = boto3.resource("dynamodb")
+# table = dynamodb.Table("titanic")
+
+# =========================
+# Simulação de Banco (memória)
+# =========================
+
+DATABASE = {}
 
 # =========================
 # Helpers
@@ -30,16 +43,6 @@ def response(status, body):
         "statusCode": status,
         "body": json.dumps(body)
     }
-
-
-def convert_floats(obj):
-    if isinstance(obj, float):
-        return Decimal(str(obj))
-    elif isinstance(obj, dict):
-        return {k: convert_floats(v) for k, v in obj.items()}
-    elif isinstance(obj, list):
-        return [convert_floats(i) for i in obj]
-    return obj
 
 
 # =========================
@@ -64,7 +67,11 @@ def handle_post(body):
                 "probability": prediction["probability"]
             }
 
-            table.put_item(Item=convert_floats(item))
+            # 🔒 DynamoDB (comentado)
+            # table.put_item(Item=item)
+
+            # ✅ Memória local
+            DATABASE[item["id"]] = item
 
             results.append(item)
 
@@ -79,23 +86,24 @@ def handle_post(body):
 
 
 def handle_get_all():
-    result = table.scan()
-    items = decimal_to_float(result.get("Items", []))
-    return response(200, items)
+    return response(200, list(DATABASE.values()))
+
 
 def handle_get_by_id(id):
-    result = table.get_item(Key={"id": id})
+    item = DATABASE.get(id)
 
-    if "Item" not in result:
+    if not item:
         return response(404, {"error": "Passageiro não encontrado"})
 
-    item = decimal_to_float(result["Item"])
     return response(200, item)
 
 
 def handle_delete(id):
-    table.delete_item(Key={"id": id})
-    return response(200, {"message": "Deletado com sucesso"})
+    if id in DATABASE:
+        del DATABASE[id]
+        return response(200, {"message": "Deletado com sucesso"})
+
+    return response(404, {"error": "Passageiro não encontrado"})
 
 
 # =========================
@@ -112,19 +120,19 @@ def handler(event, context):
 
         body = parse_body(event)
 
-        # POST /sobreviventes
+        # POST
         if method == "POST":
             return handle_post(body)
 
-        # GET /sobreviventes
+        # GET ALL
         elif method == "GET" and path == "/sobreviventes":
             return handle_get_all()
 
-        # GET /sobreviventes/{id}
+        # GET BY ID
         elif method == "GET" and "id" in path_params:
             return handle_get_by_id(path_params["id"])
 
-        # DELETE /sobreviventes/{id}
+        # DELETE
         elif method == "DELETE" and "id" in path_params:
             return handle_delete(path_params["id"])
 
@@ -134,12 +142,3 @@ def handler(event, context):
     except Exception as e:
         logger.error(str(e))
         return response(500, {"error": str(e)})
-
-def decimal_to_float(obj):
-    if isinstance(obj, Decimal):
-        return float(obj)
-    elif isinstance(obj, dict):
-        return {k: decimal_to_float(v) for k, v in obj.items()}
-    elif isinstance(obj, list):
-        return [decimal_to_float(i) for i in obj]
-    return obj

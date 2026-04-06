@@ -1,4 +1,3 @@
-variable "image_uri" {
-  description = "URI da imagem no ECR"
-  type        = string
+variable "image_tag" {
+  default = "v2"
 }

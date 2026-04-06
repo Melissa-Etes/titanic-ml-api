@@ -1,20 +1,166 @@
-# Case Seleção
+# 🚢 Titanic ML API
 
-## Software Engineer Python - AWS
+API serverless para predição de sobrevivência no Titanic utilizando Machine Learning, AWS e Terraform.
 
-### Tarefas
+---
 
-1. Criar um repositório no Github que deve conter todos com os códigos do case;
-2. Criar o código que sobe uma API usando IaC (com Terraform, por exemplo), preferencialmente usando o serviço API Gateway da Cloud AWS:
-   - O contrato deve ser especificado usando o OpenAPI 3.0 (Swagger)
-   - Deve expor um endpoint com um recurso */sobreviventes* que recebe um JSON com um array de características necessárias para escorar o modelo de Machine Learning treinado em cima do Dataset do Titanic. O modelo é disponibilizado neste repositório na seguinte *path*: */modelo/model.pkl*;
-   - O método POST deve receber um JSON no body com um array de características e retornar um JSON com a probabilidade de sobrevivência do passageiro, junto com o ID do passageiro;
-     - O processamento - escoragem - deve ser feita numa função Lambda **com código escrito em Python**, e caso seja escolhido outro serviço AWS, justificar a escolha;
-     - Além disso, a probabilidade de sobrevivência pode ser armazenada em um banco de dados de baixa latência e serverless - DynamoDB;
-     - O Banco de Dados e a função Lambda devem ser criados usando IaC com Terraform, por exemplo;
-     - **Não provisionar o banco DynamoDB, dado o baixo volume de requisições que serão feitas;**
-   - O método GET /sobreviventes deve retornar um JSON com a lista de passageiros que já foram avaliados (fica a critério do candidato implementar paginação ou não);
-   - O método GET /sobreviventes/{id} deve retornar um JSON com a probabilidade de sobrevivência do passageiro com o ID informado;
-   - O método DELETE deve deletar o passageiro com o ID informado;
-3. Disponibilizar os arquivos de IaC (Terraform) no repositório, assim como o contrato OpenAPI e o código da função Lambda;
-4. Você possui o prazo de 7 dias corridos para entrega do case, uma vez recebido o link para este repositório;
+## 🧠 Visão Geral
+
+Este projeto implementa uma API REST capaz de receber dados de passageiros e retornar a probabilidade de sobrevivência com base em um modelo treinado.
+
+A solução foi construída com foco em simular um ambiente real de produção, incluindo deploy em cloud, versionamento e infraestrutura como código.
+
+---
+
+## 🏗️ Arquitetura
+
+Client → API Gateway → AWS Lambda (container) → Modelo ML
+
+> ⚠️ Observação: O uso de banco de dados foi removido conforme restrição do case. A persistência é simulada em memória.
+
+---
+
+## 🚀 Tecnologias Utilizadas
+
+* Python
+* Docker
+* AWS Lambda
+* API Gateway
+* Terraform
+* OpenAPI (Swagger)
+
+---
+
+## 🔌 Endpoints
+
+### 🔹 POST `/predict`
+
+Realiza a predição de sobrevivência.
+
+**Request:**
+
+```json
+{
+  "passageiros": [
+    {
+      "Pclass": 3,
+      "Sex": "male",
+      "Age": 22,
+      "Fare": 7.25,
+      "Parch": 0,
+      "SibSp": 1,
+      "Embarked": "S"
+    }
+  ]
+}
+```
+
+**Response:**
+
+```json
+[
+  {
+    "id": "uuid",
+    "input": {...},
+    "probability": 0.15
+  }
+]
+```
+
+---
+
+### 🔹 GET `/sobreviventes`
+
+Lista todos os passageiros processados.
+
+---
+
+### 🔹 GET `/sobreviventes/{id}`
+
+Retorna um passageiro específico.
+
+---
+
+### 🔹 DELETE `/sobreviventes/{id}`
+
+Remove um passageiro.
+
+---
+
+## 🧠 Decisão Arquitetural
+
+O desafio especifica que o DynamoDB não deve ser provisionado.
+
+Para atender a esse requisito:
+
+* A lógica de persistência foi implementada em memória (dict Python)
+* O código foi estruturado para permitir fácil substituição por um banco real
+
+### ⚠️ Limitação
+
+Os dados não são persistidos entre execuções da Lambda (cold start).
+
+---
+
+## ☁️ Deploy
+
+A aplicação foi deployada utilizando:
+
+* Docker + ECR para empacotamento
+* AWS Lambda para execução
+* API Gateway para exposição HTTP
+* Terraform para provisionamento da infraestrutura
+
+---
+
+## 🧪 Teste da API
+
+Exemplo de chamada:
+
+```bash
+curl -X POST https://SEU-ENDPOINT/predict \
+-H "Content-Type: application/json" \
+-d "{\"passageiros\":[{\"Pclass\":3,\"Sex\":\"male\",\"Age\":22,\"Fare\":7.25,\"Parch\":0,\"SibSp\":1,\"Embarked\":\"S\"}]}"
+```
+
+---
+
+## 📦 Estrutura do Projeto
+
+```
+modelo/
+  ├── app.py
+  ├── inference.py
+  ├── model.pkl
+
+terraform/
+  ├── main.tf
+
+openapi.yaml
+README.md
+```
+
+---
+
+## 📈 Melhorias Futuras
+
+* Persistência com banco real (DynamoDB)
+* Versionamento de modelo
+* Monitoramento (CloudWatch)
+* Cache para redução de latência
+
+---
+
+## 🧠 Aprendizados
+
+* Deploy de modelos ML em ambiente serverless
+* Uso de Docker para portabilidade
+* Integração entre serviços AWS
+* Importância de IaC (Terraform)
+* Adaptação de arquitetura a restrições de negócio
+
+---
+
+## 👨‍💻 Autor
+
+Projeto desenvolvido como parte de um desafio técnico para Engenharia de Machine Learning.
